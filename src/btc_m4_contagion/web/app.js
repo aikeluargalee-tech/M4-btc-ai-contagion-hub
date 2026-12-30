@@ -14,6 +14,69 @@
 
   let isLocalServer = false;
   let currentEnvelope = null;
+  let cachedPacketMd = "";
+
+  function nowUtcSgtFields() {
+    const now = new Date();
+    const isoUtc = now.toISOString().replace(/\.\d{3}Z$/, "Z");
+    // Format SGT explicitly using Asia/Singapore (UTC+8), never browser local timezone
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Singapore",
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
+    }).formatToParts(now).reduce((acc, p) => { acc[p.type] = p.value; return acc; }, {});
+    const displaySgt = `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second} SGT (UTC+8)`;
+    return { updated_utc: isoUtc, updated_sgt: displaySgt };
+  }
+
+  function openFallbackCopyModal(text, title) {
+    document.getElementById("packetModalTitle").textContent = title || "Copy Text (Press Ctrl+C)";
+    const ta = document.getElementById("packetPreview");
+    ta.value = text;
+    document.getElementById("packetModal").classList.remove("hidden");
+    ta.focus();
+    ta.select();
+  }
+
+  function legacyExecCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-9999px";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (_) {
+      ok = false;
+    }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  async function copyTextReliable(text, fallbackTitle) {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) {}
+    }
+    if (legacyExecCopy(text)) return true;
+    openFallbackCopyModal(text, fallbackTitle || "Copy Text (Press Ctrl+C)");
+    return false;
+  }
+
+  async function prefetchPacket() {
+    try {
+      const url = isLocalServer ? "/api/packet?format=md" : `data/packet.md?t=${Date.now()}`;
+      const res = await fetch(url, { cache: "no-store" });
+      if (res.ok) cachedPacketMd = await res.text();
+    } catch (_) {}
+  }
 
   function updateClocks() {
     const now = new Date();
@@ -205,8 +268,9 @@
 
     const isStatic = env.mode === "STATIC_SNAPSHOT";
     document.getElementById("staticBanner").classList.toggle("hidden", !isStatic);
-    document.getElementById("btnRefresh").disabled = !isLocalServer;
-    document.getElementById("btnEditManual").disabled = !isLocalServer;
+    document.getElementById("btnRefresh").disabled = false;
+    document.getElementById("btnEditManual").disabled = false;
+    document.getElementById("btnGithubRebuild").classList.toggle("hidden", isLocalServer);
 
     // Feed health pills
     const order = ["FRED", "YAHOO", "DEFILLAMA", "OKX", "DERIBIT", "MEMPOOL"];
@@ -344,39 +408,88 @@
 
       const valRes = await tryFetchJson(isLocalServer ? ["/api/validation", "data/validation.json"] : ["data/validation.json"]);
       renderValidation(valRes.data);
+
+      await prefetchPacket();
     } catch (err) {
       document.getElementById("overallDiagnosis").textContent = "Failed to load data";
       document.getElementById("overallBottom").textContent = String(err);
     }
   }
 
-  // Copy AI Packet
-  document.getElementById("btnCopyPacket").addEventListener("click", async () => {
-    try {
-      const url = isLocalServer ? "/api/packet?format=md" : "data/packet.md";
-      const res = await fetch(url, { cache: "no-store" });
-      if (!res.ok) throw new Error("Packet unavailable");
-      const text = await res.text();
-      await navigator.clipboard.writeText(text);
+  function populateManualForm(m) {
+    const src = m || {};
+    document.getElementById("etfEnabled").checked = Boolean(src.etf_weekly_flows?.enabled);
+    document.getElementById("etfFlows").value = (src.etf_weekly_flows?.weekly_net_usd_m || []).join(", ");
+    document.getElementById("etfNote").value = src.etf_weekly_flows?.note || "";
+    document.getElementById("aiEnabled").checked = Boolean(src.ai_infra?.enabled);
+    document.getElementById("aiStatus").value = src.ai_infra?.status || "GREEN";
+    document.getElementById("aiNote").value = src.ai_infra?.note || "";
+    document.getElementById("trEnabled").checked = Boolean(src.btc_treasury?.enabled);
+    document.getElementById("trStatus").value = src.btc_treasury?.status || "GREEN";
+    document.getElementById("trNote").value = src.btc_treasury?.note || "";
+    document.getElementById("mnEnabled").checked = Boolean(src.miners?.enabled);
+    document.getElementById("mnStatus").value = src.miners?.status || "GREEN";
+    document.getElementById("mnNote").value = src.miners?.note || "";
+    document.getElementById("grEnabled").checked = Boolean(src.macro_growth_weakening?.enabled);
+    document.getElementById("grWeak").checked = Boolean(src.macro_growth_weakening?.weakening);
+    document.getElementById("grNote").value = src.macro_growth_weakening?.note || "";
+  }
+
+  // Copy AI Packet (uses pre-fetched text so clipboard runs synchronously inside user gesture)
+  const btnCopyPacket = document.getElementById("btnCopyPacket");
+  btnCopyPacket.addEventListener("click", async () => {
+    let text = cachedPacketMd;
+    if (!text) {
+      try {
+        const url = isLocalServer ? "/api/packet?format=md" : `data/packet.md?t=${Date.now()}`;
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error("Packet unavailable");
+        text = await res.text();
+        cachedPacketMd = text;
+      } catch (err) {
+        showToast(`Copy failed: ${err.message}`);
+        return;
+      }
+    }
+    const copied = await copyTextReliable(text, "Copy AI Packet (Press Ctrl+C)");
+    if (copied) {
+      btnCopyPacket.textContent = "Copied ✓";
       showToast("AI Packet copied (UTC + SGT)");
-    } catch (err) {
-      showToast(`Copy failed: ${err.message}`);
+      setTimeout(() => { btnCopyPacket.textContent = "Copy AI Packet"; }, 2000);
+    } else {
+      showToast("Clipboard blocked — press Ctrl+C in popup");
     }
   });
 
-  // Refresh (local mode)
+  // Refresh (live re-fetch on local server, latest snapshot reload on GitHub Pages)
   document.getElementById("btnRefresh").addEventListener("click", async () => {
-    if (!isLocalServer) return;
     const btn = document.getElementById("btnRefresh");
     btn.disabled = true;
     btn.textContent = "Refreshing...";
     try {
-      const res = await fetch("/api/refresh", { method: "POST" });
-      const data = await res.json();
-      renderEnvelope(data);
-      const cRes = await fetch("/api/charts", { cache: "no-store" });
-      renderCharts(await cRes.json());
-      showToast("Live feeds refreshed");
+      if (isLocalServer) {
+        const res = await fetch("/api/refresh", { method: "POST" });
+        const data = await res.json();
+        renderEnvelope(data);
+        const cRes = await fetch("/api/charts", { cache: "no-store" });
+        renderCharts(await cRes.json());
+        await prefetchPacket();
+        showToast("Live feeds refreshed");
+      } else {
+        const bust = Date.now();
+        const [lRes, cRes, vRes] = await Promise.all([
+          fetch(`data/latest.json?t=${bust}`, { cache: "no-store" }),
+          fetch(`data/charts.json?t=${bust}`, { cache: "no-store" }),
+          fetch(`data/validation.json?t=${bust}`, { cache: "no-store" }),
+        ]);
+        if (!lRes.ok) throw new Error(`HTTP ${lRes.status}`);
+        const latest = await lRes.json();
+        renderEnvelope(latest);
+        if (cRes.ok) renderCharts(await cRes.json());
+        if (vRes.ok) renderValidation(await vRes.json());
+        await prefetchPacket();
+        showToast(`Checked latest GitHub Pages snapshot (Pack #${latest.pack_no ?? "—"})`);
+      }
     } catch (err) {
       showToast(`Refresh failed: ${err.message}`);
     } finally {
@@ -385,29 +498,27 @@
     }
   });
 
-  // Manual Inputs Modal (local mode)
+  // Manual Inputs Modal (save locally, or copy JSON + open GitHub Editor on Pages)
   const modal = document.getElementById("manualModal");
   document.getElementById("btnEditManual").addEventListener("click", async () => {
-    if (!isLocalServer) return;
-    const m = (await (await fetch("/api/manual", { cache: "no-store" })).json()) || {};
-    document.getElementById("etfEnabled").checked = Boolean(m.etf_weekly_flows?.enabled);
-    document.getElementById("etfFlows").value = (m.etf_weekly_flows?.weekly_net_usd_m || []).join(", ");
-    document.getElementById("etfNote").value = m.etf_weekly_flows?.note || "";
-    document.getElementById("aiEnabled").checked = Boolean(m.ai_infra?.enabled);
-    document.getElementById("aiStatus").value = m.ai_infra?.status || "GREEN";
-    document.getElementById("aiNote").value = m.ai_infra?.note || "";
-    document.getElementById("trEnabled").checked = Boolean(m.btc_treasury?.enabled);
-    document.getElementById("trStatus").value = m.btc_treasury?.status || "GREEN";
-    document.getElementById("trNote").value = m.btc_treasury?.note || "";
-    document.getElementById("mnEnabled").checked = Boolean(m.miners?.enabled);
-    document.getElementById("mnStatus").value = m.miners?.status || "GREEN";
-    document.getElementById("mnNote").value = m.miners?.note || "";
-    document.getElementById("grEnabled").checked = Boolean(m.macro_growth_weakening?.enabled);
-    document.getElementById("grWeak").checked = Boolean(m.macro_growth_weakening?.weakening);
-    document.getElementById("grNote").value = m.macro_growth_weakening?.note || "";
+    if (isLocalServer) {
+      const m = (await (await fetch("/api/manual", { cache: "no-store" })).json()) || {};
+      populateManualForm(m);
+      document.getElementById("manualStaticNote").classList.add("hidden");
+      document.getElementById("btnOpenGithubManual").classList.add("hidden");
+      document.getElementById("btnManualSubmit").textContent = "Save & Re-Score";
+    } else {
+      populateManualForm(currentEnvelope?.manual_inputs || {});
+      document.getElementById("manualStaticNote").classList.remove("hidden");
+      document.getElementById("btnOpenGithubManual").classList.remove("hidden");
+      document.getElementById("btnManualSubmit").textContent = "Copy Updated JSON";
+    }
     modal.classList.remove("hidden");
   });
   document.getElementById("btnCloseModal").addEventListener("click", () => modal.classList.add("hidden"));
+  document.getElementById("btnClosePacketModal").addEventListener("click", () => {
+    document.getElementById("packetModal").classList.add("hidden");
+  });
   document.getElementById("manualForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const rawFlows = document.getElementById("etfFlows").value
@@ -419,14 +530,26 @@
       miners: { enabled: document.getElementById("mnEnabled").checked, status: document.getElementById("mnStatus").value, note: document.getElementById("mnNote").value },
       macro_growth_weakening: { enabled: document.getElementById("grEnabled").checked, weakening: document.getElementById("grWeak").checked, note: document.getElementById("grNote").value },
     };
-    const res = await fetch("/api/manual", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-    if (res.ok) {
-      const data = await res.json();
-      renderEnvelope(data.latest);
-      modal.classList.add("hidden");
-      showToast("Manual inputs saved & re-scored");
+    if (isLocalServer) {
+      const res = await fetch("/api/manual", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      if (res.ok) {
+        const data = await res.json();
+        renderEnvelope(data.latest);
+        await prefetchPacket();
+        modal.classList.add("hidden");
+        showToast("Manual inputs saved & re-scored");
+      } else {
+        showToast("Failed to save manual inputs");
+      }
     } else {
-      showToast("Failed to save manual inputs");
+      const stamped = { ...nowUtcSgtFields(), ...payload };
+      const jsonText = JSON.stringify(stamped, null, 2);
+      const copied = await copyTextReliable(jsonText, "Copy config/manual_inputs.json (Press Ctrl+C)");
+      if (copied) {
+        showToast("Updated manual_inputs.json copied — paste in GitHub Editor");
+      } else {
+        showToast("Clipboard blocked — press Ctrl+C in popup");
+      }
     }
   });
 

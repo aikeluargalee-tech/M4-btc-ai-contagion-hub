@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>M4 — AI Bubble & Financial Contagion Monitor</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=1.0.1" />
 </head>
 <body>
   <header class="topbar">
@@ -22,7 +22,8 @@
     <div class="controls">
       <button id="btnCopyPacket" class="btn btn-primary" title="Copy neutral Markdown AI Packet (UTC + SGT)">Copy AI Packet</button>
       <button id="btnEditManual" class="btn btn-secondary" title="Edit weekly ETF flows &amp; private-credit overrides">Edit Manual Inputs</button>
-      <button id="btnRefresh" class="btn btn-secondary" title="Re-fetch live feeds (local mode)">Refresh</button>
+      <button id="btnRefresh" class="btn btn-secondary" title="Refresh data (live locally, or check latest snapshot on Pages)">Refresh</button>
+      <a id="btnGithubRebuild" class="btn btn-secondary hidden" href="https://github.com/aikeluargalee-tech/M4-btc-ai-contagion-hub/actions/workflows/pages.yml" target="_blank" rel="noopener" title="Manually trigger a fresh GitHub Pages rebuild (~1 min)">Rebuild Pages ↗</a>
     </div>
 
     <div class="clocks mono">
@@ -189,6 +190,9 @@
         <button id="btnCloseModal" class="btn btn-secondary">Close</button>
       </div>
       <form id="manualForm" class="manual-form">
+        <div id="manualStaticNote" class="scope-banner hidden">
+          <strong>GitHub Pages Mode:</strong> Browsers cannot save files directly to GitHub Pages. Click <strong>Copy Updated JSON</strong> below, then click <strong>Open GitHub Editor ↗</strong> to paste and commit <code>config/manual_inputs.json</code> (auto-rebuilds Pages in ~1 min).
+        </div>
         <fieldset>
           <legend class="mono">Spot BTC ETF Weekly Net Flows (USD Millions)</legend>
           <label class="toggle-inline"><input type="checkbox" id="etfEnabled" /> Enable exact weekly override (replaces IBIT/FBTC proxy)</label>
@@ -229,13 +233,25 @@
         </div>
 
         <div class="modal-actions">
-          <button type="submit" class="btn btn-primary">Save &amp; Re-Score</button>
+          <a id="btnOpenGithubManual" class="btn btn-secondary hidden" href="https://github.com/aikeluargalee-tech/M4-btc-ai-contagion-hub/edit/main/config/manual_inputs.json" target="_blank" rel="noopener">Open GitHub Editor ↗</a>
+          <button id="btnManualSubmit" type="submit" class="btn btn-primary">Save &amp; Re-Score</button>
         </div>
       </form>
     </div>
   </div>
 
+  <!-- Fallback Copy Modal (when clipboard API is blocked) -->
+  <div id="packetModal" class="modal-backdrop hidden">
+    <div class="modal panel">
+      <div class="panel-head">
+        <h2 id="packetModalTitle">Copy Text (Press Ctrl+C)</h2>
+        <button id="btnClosePacketModal" class="btn btn-secondary">Close</button>
+      </div>
+      <textarea id="packetPreview" class="packet-textarea mono" readonly></textarea>
+    </div>
+  </div>
+
   <div id="toast" class="toast mono hidden"></div>
-  <script src="app.js"></script>
+  <script src="app.js?v=1.0.1"></script>
 </body>
 </html>

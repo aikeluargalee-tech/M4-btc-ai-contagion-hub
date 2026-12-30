@@ -38,6 +38,7 @@ body {
 .subtitle { margin: 2px 0 0; font-size: 9.5px; letter-spacing: 0.06em; color: var(--muted); }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 .btn {
+  display: inline-flex; align-items: center; text-decoration: none;
   border: 1px solid var(--border); background: var(--surface-alt); color: var(--text);
   padding: 6px 11px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 11px;
 }
@@ -120,7 +121,12 @@ body {
 .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .input { background: #0d121d; color: var(--text); border: 1px solid var(--border); border-radius: 5px; padding: 6px 8px; font-size: 11px; width: 100%; }
 .toggle-inline { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; cursor: pointer; }
-.modal-actions { display: flex; justify-content: flex-end; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.packet-textarea {
+  width: 100%; height: 340px; resize: vertical;
+  background: #0d121d; color: var(--text); border: 1px solid var(--border);
+  border-radius: 6px; padding: 10px; font-size: 11px; line-height: 1.45;
+}
 
 .toast {
   position: fixed; bottom: 18px; right: 18px; background: #0284c7; color: #fff;
