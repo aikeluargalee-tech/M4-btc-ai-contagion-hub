@@ -3,6 +3,8 @@
 Dedicated, zero-API-key, dark terminal-style monitoring hub that evaluates **Track 1 (`AI & Credit Contagion`)** and **Track 2 (`Bitcoin Contagion`)** separately — built with the exact local + GitHub Pages architecture of `M2-btc-footprint-hub`.
 
 - **Live GitHub Pages Viewer:** https://aikeluargalee-tech.github.io/M4-btc-ai-contagion-hub/ *(rebuilt every 2 hours at `:20` UTC + on push + manual dispatch)*
+- **Architecture & Methodology Paper:** [docs/PAPER.md](docs/PAPER.md)
+- **Owner Notes & Reminders:** [docs/OWNER_NOTES.md](docs/OWNER_NOTES.md)
 - **Historical Validation Report:** [docs/HISTORICAL_VALIDATION.md](docs/HISTORICAL_VALIDATION.md)
 - **Public Machine-Readable Feeds (Pages):** `data/latest.json`, `data/charts.json`, `data/health.json`, `data/packet.md`, `data/validation.json`
 
