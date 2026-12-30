@@ -1,0 +1,74 @@
+{
+  "generated_utc": "2026-12-30T04:22:04Z",
+  "generated_display_utc": "2026-12-30 04:22:04 UTC",
+  "generated_sgt": "2026-12-30 12:22:04 SGT (UTC+8)",
+  "weeks_evaluated": 417,
+  "range_start": "2019-01-04",
+  "range_end": "2026-12-25",
+  "hy_free_window_start": "2023-12-31",
+  "hy_free_window_end": "2026-12-28",
+  "confirmed_stress_weeks": 51,
+  "no_15pct_btc_drop_60d": 29,
+  "false_signal_rate_pct": 56.9,
+  "episodes": [
+    {
+      "episode": "2020 COVID Liquidity Shock",
+      "window": "2020-02-01 -> 2020-06-30",
+      "peak_ai_tier": "EARLY WARNING",
+      "peak_btc_subtier": "EARLY WARNING",
+      "first_early_warning": "2020-03-06",
+      "first_confirmed_stress": "None",
+      "peak_hy_oas": "N/A (starts 2023-12-31)",
+      "worst_ndx_dd_pct": -28.0,
+      "worst_btc_dd_pct": -57.3,
+      "worst_btc_date": "2020-03-13",
+      "ew_to_btc_trough": "+7d"
+    },
+    {
+      "episode": "2022 Fed Tightening & Crypto Contagion",
+      "window": "2022-01-01 -> 2022-12-31",
+      "peak_ai_tier": "CONFIRMED STRESS",
+      "peak_btc_subtier": "CONFIRMED STRESS",
+      "first_early_warning": "2022-01-21",
+      "first_confirmed_stress": "2022-04-29",
+      "peak_hy_oas": "N/A (starts 2023-12-31)",
+      "worst_ndx_dd_pct": -35.5,
+      "worst_btc_dd_pct": -74.0,
+      "worst_btc_date": "2022-11-11",
+      "ew_to_btc_trough": "+294d"
+    },
+    {
+      "episode": "2023 Regional Bank Stress (Decoupling Test)",
+      "window": "2023-02-15 -> 2023-06-15",
+      "peak_ai_tier": "CONFIRMED STRESS",
+      "peak_btc_subtier": "EARLY WARNING",
+      "first_early_warning": "2023-02-17",
+      "first_confirmed_stress": "2023-02-24",
+      "peak_hy_oas": "N/A (starts 2023-12-31)",
+      "worst_ndx_dd_pct": -22.4,
+      "worst_btc_dd_pct": -57.5,
+      "worst_btc_date": "2023-03-10",
+      "ew_to_btc_trough": "+21d"
+    },
+    {
+      "episode": "2025\u20132026 AI / Tech Volatility & Cycle",
+      "window": "2025-01-01 -> 2026-12-31",
+      "peak_ai_tier": "SYSTEMIC CRISIS",
+      "peak_btc_subtier": "CONFIRMED STRESS",
+      "first_early_warning": "2025-03-14",
+      "first_confirmed_stress": "2025-04-04",
+      "peak_hy_oas": "4.45% (+1.24pp)",
+      "worst_ndx_dd_pct": -21.5,
+      "worst_btc_dd_pct": -53.2,
+      "worst_btc_date": "2026-12-04",
+      "ew_to_btc_trough": "+630d"
+    }
+  ],
+  "limitations": [
+    "FRED BAMLH0A0HYM2 free CSV covers rolling window 2023-12-31 -> 2026-12-28 (pre-2024 episodes mark HY as N/A).",
+    "US spot BTC ETFs launched Jan 2024 (unavailable in 2020/2022/2023 episodes).",
+    "Multi-year perp funding, OI & USD liquidations require paid APIs and are excluded rather than fabricated.",
+    "Historical AI infra proxy uses NVDA + ORCL (CRWV/NBIS post-IPO only).",
+    "Monthly CPI/PCE/UNRATE reference dates slightly favor timeliness vs real-time release vintages."
+  ]
+}

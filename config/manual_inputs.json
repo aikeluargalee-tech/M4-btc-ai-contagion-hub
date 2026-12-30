@@ -1,0 +1,30 @@
+{
+  "updated_utc": "2026-12-30T04:18:00Z",
+  "updated_sgt": "2026-12-30 12:18:00 SGT (UTC+8)",
+  "etf_weekly_flows": {
+    "enabled": false,
+    "weekly_net_usd_m": [],
+    "source": "Farside/SoSoValue manual entry (oldest -> newest, USD millions)",
+    "note": "Set enabled=true and paste weekly totals (e.g. [-420, -610, -530]) to override the IBIT/FBTC proxy."
+  },
+  "btc_treasury": {
+    "enabled": false,
+    "status": "GREEN",
+    "note": "Set enabled=true and status=AMBER/RED for forced sales or convertible-debt refinancing stress."
+  },
+  "ai_infra": {
+    "enabled": false,
+    "status": "GREEN",
+    "note": "Set enabled=true and status=AMBER/RED for defaults, cancelled AI contracts, or private-credit freezes."
+  },
+  "miners": {
+    "enabled": false,
+    "status": "GREEN",
+    "note": "Set enabled=true and status=AMBER/RED for forced BTC reserve liquidations or miner debt distress."
+  },
+  "macro_growth_weakening": {
+    "enabled": false,
+    "weakening": false,
+    "note": "Set enabled=true and weakening=true if leading growth indicators roll over before UNRATE moves."
+  }
+}

@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+site/
+data/cache/
+data/snapshots.jsonl
+data/alerts.jsonl
+data/state.json
+.env
+.env.*

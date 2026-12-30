@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M4 — AI Bubble & Financial Contagion Monitor</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="badge-m4 mono">M4</div>
+      <div>
+        <h1>
+          AI Bubble &amp; Financial Contagion Monitor
+          <span class="badge badge-accent mono" id="modeBadge">LOADING</span>
+        </h1>
+        <p class="subtitle mono">SEPARATED TWO-TRACK ENGINE • AI &amp; CREDIT vs. BITCOIN CONTAGION • ZERO AUTO BUY/SELL</p>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="btnCopyPacket" class="btn btn-primary" title="Copy neutral Markdown AI Packet (UTC + SGT)">Copy AI Packet</button>
+      <button id="btnEditManual" class="btn btn-secondary" title="Edit weekly ETF flows &amp; private-credit overrides">Edit Manual Inputs</button>
+      <button id="btnRefresh" class="btn btn-secondary" title="Re-fetch live feeds (local mode)">Refresh</button>
+    </div>
+
+    <div class="clocks mono">
+      <div id="clockUtc">--:--:-- UTC</div>
+      <div id="clockSgt" class="muted">--:--:-- SGT (UTC+8)</div>
+    </div>
+  </header>
+
+  <section class="health-bar mono">
+    <div class="pills" id="feedPills">
+      <span class="badge badge-neutral">Initializing feeds...</span>
+    </div>
+    <div class="health-meta">
+      <span id="packMeta" class="muted">Pack #—</span>
+      <span id="dataTimeMeta" class="muted">Snapshot: —</span>
+    </div>
+  </section>
+
+  <main class="content">
+    <div id="staleBanner" class="stale-banner hidden"></div>
+    <div id="staticBanner" class="scope-banner hidden">
+      <strong>GitHub Pages Snapshot Mode:</strong> Rebuilt every 2 hours (<code>:20 UTC</code>). Editing <code>config/manual_inputs.json</code> in the browser is available only when running locally (<code>python run.py --port 8029</code>).
+    </div>
+
+    <!-- Hero Two-Track Cards -->
+    <section class="hero-grid">
+      <article class="panel track-card" id="cardAi">
+        <div class="track-head">
+          <h2>Track 1 — AI &amp; Credit Contagion</h2>
+          <span id="aiTierBadge" class="badge mono">—</span>
+        </div>
+        <div class="track-metrics mono" id="aiCounts">Conf: — • 0R / 0A / 0G</div>
+        <p class="track-summary" id="aiSummary">—</p>
+      </article>
+
+      <article class="panel track-card overall-card">
+        <div class="track-head">
+          <h2>Overall Matrix Diagnosis</h2>
+          <span id="phase2Badge" class="badge badge-neutral mono">PHASE 2: —</span>
+        </div>
+        <div class="overall-label" id="overallDiagnosis">Loading...</div>
+        <p class="track-summary muted" id="overallBottom">—</p>
+      </article>
+
+      <article class="panel track-card" id="cardBtc">
+        <div class="track-head">
+          <h2>Track 2 — Bitcoin Contagion</h2>
+          <span id="btcTierBadge" class="badge mono">—</span>
+        </div>
+        <div class="track-metrics mono" id="btcCounts">Conf: — • 0R / 0A / 0G</div>
+        <p class="track-summary" id="btcSummary">—</p>
+      </article>
+    </section>
+
+    <!-- 4 Pure-SVG Trend Charts -->
+    <section class="charts-grid">
+      <article class="panel chart-panel">
+        <div class="panel-head">
+          <h2>US HY Credit Spreads (BAMLH0A0HYM2)</h2>
+          <span class="mono muted" id="chartHyVal">—</span>
+        </div>
+        <div id="chartHy" class="svg-wrap"></div>
+      </article>
+
+      <article class="panel chart-panel">
+        <div class="panel-head">
+          <h2>Equity Drawdown &amp; Breadth (^NDX / QQQE / RSP)</h2>
+          <span class="mono muted" id="chartEqVal">—</span>
+        </div>
+        <div id="chartEq" class="svg-wrap"></div>
+      </article>
+
+      <article class="panel chart-panel">
+        <div class="panel-head">
+          <h2>Total Stablecoin Supply (DefiLlama, USD B)</h2>
+          <span class="mono muted" id="chartStabVal">—</span>
+        </div>
+        <div id="chartStab" class="svg-wrap"></div>
+      </article>
+
+      <article class="panel chart-panel">
+        <div class="panel-head">
+          <h2>BTC–QQQ 30d Correlation &amp; BTC Price</h2>
+          <span class="mono muted" id="chartBtcVal">—</span>
+        </div>
+        <div id="chartBtc" class="svg-wrap"></div>
+      </article>
+    </section>
+
+    <!-- 11-Indicator Two-Track Matrix -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>1. Two-Track Contagion Matrix — 11 Indicators (Velocity + Breadth + Proxy Audit)</h2>
+        <div class="legend mono">
+          <span class="badge badge-ok">GREEN</span>
+          <span class="badge badge-warn">AMBER</span>
+          <span class="badge badge-err">RED</span>
+          <span class="badge badge-neutral">N/A</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="matrix-table mono">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Track</th>
+              <th>Prio</th>
+              <th>Indicator</th>
+              <th>Live Reading</th>
+              <th>Velocity / Context</th>
+              <th>Status</th>
+              <th>Freshness / Source</th>
+            </tr>
+          </thead>
+          <tbody id="matrixBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Side-by-Side Evidence Audits -->
+    <section class="audit-grid">
+      <article class="panel">
+        <div class="panel-head">
+          <h2>2A. Track 1 — AI &amp; Credit Evidence Audit</h2>
+          <span id="aiConfPill" class="badge badge-accent mono">CONF: —</span>
+        </div>
+        <div id="aiAuditBody" class="audit-body"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <h2>2B. Track 2 — Bitcoin Contagion Evidence Audit</h2>
+          <span id="btcConfPill" class="badge badge-accent mono">CONF: —</span>
+        </div>
+        <div id="btcAuditBody" class="audit-body"></div>
+      </article>
+    </section>
+
+    <!-- Alerts + Historical Validation -->
+    <section class="audit-grid">
+      <article class="panel">
+        <div class="panel-head">
+          <h2>3. Recent State-Transition Alerts</h2>
+          <span class="muted mono" id="alertCount">0 alerts</span>
+        </div>
+        <div id="alertsBody" class="alerts-list mono"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <h2>4. Historical Validation Summary (Zero Look-Ahead)</h2>
+          <span class="muted mono" id="valMeta">—</span>
+        </div>
+        <div id="valBody" class="table-wrap"></div>
+      </article>
+    </section>
+  </main>
+
+  <!-- Manual Inputs Modal (Local Mode Only) -->
+  <div id="manualModal" class="modal-backdrop hidden">
+    <div class="modal panel">
+      <div class="panel-head">
+        <h2>Edit Manual Inputs (config/manual_inputs.json)</h2>
+        <button id="btnCloseModal" class="btn btn-secondary">Close</button>
+      </div>
+      <form id="manualForm" class="manual-form">
+        <fieldset>
+          <legend class="mono">Spot BTC ETF Weekly Net Flows (USD Millions)</legend>
+          <label class="toggle-inline"><input type="checkbox" id="etfEnabled" /> Enable exact weekly override (replaces IBIT/FBTC proxy)</label>
+          <input type="text" id="etfFlows" class="input mono" placeholder="oldest -> newest, e.g. -420, -610, -530" />
+          <input type="text" id="etfNote" class="input" placeholder="Source note (e.g. Farside / SoSoValue)" />
+        </fieldset>
+
+        <div class="form-row">
+          <fieldset>
+            <legend class="mono">AI Infrastructure (Defaults/Contracts)</legend>
+            <label class="toggle-inline"><input type="checkbox" id="aiEnabled" /> Enable override</label>
+            <select id="aiStatus" class="input mono"><option>GREEN</option><option>AMBER</option><option>RED</option></select>
+            <input type="text" id="aiNote" class="input" placeholder="Note..." />
+          </fieldset>
+
+          <fieldset>
+            <legend class="mono">BTC Treasury Cos (MSTR)</legend>
+            <label class="toggle-inline"><input type="checkbox" id="trEnabled" /> Enable override</label>
+            <select id="trStatus" class="input mono"><option>GREEN</option><option>AMBER</option><option>RED</option></select>
+            <input type="text" id="trNote" class="input" placeholder="Note..." />
+          </fieldset>
+        </div>
+
+        <div class="form-row">
+          <fieldset>
+            <legend class="mono">BTC Miners / Reserve Sales</legend>
+            <label class="toggle-inline"><input type="checkbox" id="mnEnabled" /> Enable override</label>
+            <select id="mnStatus" class="input mono"><option>GREEN</option><option>AMBER</option><option>RED</option></select>
+            <input type="text" id="mnNote" class="input" placeholder="Note..." />
+          </fieldset>
+
+          <fieldset>
+            <legend class="mono">Leading Growth Weakening</legend>
+            <label class="toggle-inline"><input type="checkbox" id="grEnabled" /> Enable override</label>
+            <label class="toggle-inline"><input type="checkbox" id="grWeak" /> Flag growth weakening before UNRATE</label>
+            <input type="text" id="grNote" class="input" placeholder="Note..." />
+          </fieldset>
+        </div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary">Save &amp; Re-Score</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast mono hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>
