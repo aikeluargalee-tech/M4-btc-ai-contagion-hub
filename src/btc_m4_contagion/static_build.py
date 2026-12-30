@@ -53,13 +53,15 @@ def build_static_site(
     assessment = evaluate_regime(market_data, manual)
 
     with tempfile.TemporaryDirectory() as td:
-        alerts = evaluate_alerts(
+        raw_alerts = evaluate_alerts(
             market_data,
             assessment,
             state_path=Path(td) / "state.json",
             alerts_log_path=Path(td) / "alerts.jsonl",
             persist=False,
         )
+    # Stateless Pages builds run on a fresh runner each time, so omit BASELINE_INITIALIZED noise
+    alerts = [a for a in raw_alerts if a.get("type") != "BASELINE_INITIALIZED"]
 
     ts = format_timestamps()
     envelope = {

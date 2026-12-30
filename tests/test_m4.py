@@ -167,6 +167,44 @@ def test_fastapi_endpoints_offline(tmp_path: Path) -> None:
 
 def test_static_build_offline(tmp_path: Path) -> None:
     out_dir = tmp_path / "site"
-    build_static_site(out_dir=out_dir, root_dir=tmp_path, offline=True)
+    res = build_static_site(out_dir=out_dir, root_dir=tmp_path, offline=True)
     for rel in ("index.html", "styles.css", "app.js", ".nojekyll", "data/latest.json", "data/charts.json", "data/health.json", "data/packet.md", "data/validation.json"):
         assert (out_dir / rel).exists(), f"Missing {rel}"
+    # Stateless Pages builds must not emit noisy BASELINE_INITIALIZED alerts
+    assert all(a["type"] != "BASELINE_INITIALIZED" for a in res["envelope"]["alerts"])
+
+
+def test_track1_caps_at_early_warning_when_credit_and_breadth_calm() -> None:
+    m = build_offline_fixture()  # HY OAS 3.52% GREEN, NDX AMBER (contained), AI Infra proxy RED, Fed RED
+    res = evaluate_regime(m)
+    assert res.ai_credit.red_count == 2
+    assert res.ai_credit.tier == "EARLY WARNING"
+    assert res.btc.tier == "CONFIRMED STRESS"
+    assert res.overall_diagnosis == "CRYPTO / MINER STRESS (US CREDIT CALM)"
+
+
+def test_packet_table_pipe_escaping_and_red_evidence_priority() -> None:
+    m = build_offline_fixture()
+    res = evaluate_regime(m)
+    # RED evidence (e.g. BTC Miners & Hashrate) must appear ahead of AMBER correlation
+    btc_sup = res.btc.supporting_evidence
+    miner_idx = next(i for i, s in enumerate(btc_sup) if "Miner" in s or "hashrate" in s.lower())
+    corr_idx = next(i for i, s in enumerate(btc_sup) if "coupling" in s.lower())
+    assert miner_idx < corr_idx
+
+    env = {
+        "pack_no": 5,
+        "mode": "STATIC_SNAPSHOT",
+        "timestamp_display_utc": m["fetched_display_utc"],
+        "timestamp_sgt": m["fetched_sgt"],
+        "feeds_health": m["feeds_health"],
+        **res.to_dict(),
+        "alerts": [],
+    }
+    md = render_packet_md(env)
+    # Every indicator table row must have strictly 9 pipes (= 8 columns)
+    data_rows = [ln for ln in md.splitlines() if re.match(r"^\|\s*\d+\s*\|", ln)]
+    assert len(data_rows) == 11
+    for row in data_rows:
+        assert row.count("|") == 9, f"Broken Markdown columns ({row.count('|')} pipes): {row}"
+    assert "Miner/hashrate distress" in md

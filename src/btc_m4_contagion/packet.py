@@ -5,6 +5,12 @@ from __future__ import annotations
 from typing import Any, Dict, List
 
 
+def _md_cell(text: Any) -> str:
+    """Replace inner Markdown table pipes and newlines so columns never break."""
+    val = "" if text is None else str(text)
+    return val.replace("\n", " ").replace("|", "·").strip()
+
+
 def render_packet_md(envelope: Dict[str, Any]) -> str:
     """Render a compact Markdown contagion context packet for M1 + M2 AI workflows."""
     ai = envelope["ai_credit"]
@@ -32,18 +38,19 @@ def render_packet_md(envelope: Dict[str, Any]) -> str:
 
     for ind in envelope.get("indicators", []):
         lines.append(
-            f"| {ind['id']} | {ind['track']} | {ind['priority']} | {ind['name']} | "
-            f"{ind['reading']} | {ind['velocity_note']} | **{ind['status']}** | {ind['freshness']} / {ind['source']} |"
+            f"| {ind['id']} | {_md_cell(ind['track'])} | {_md_cell(ind['priority'])} | {_md_cell(ind['name'])} | "
+            f"{_md_cell(ind['reading'])} | {_md_cell(ind['velocity_note'])} | **{_md_cell(ind['status'])}** | "
+            f"{_md_cell(ind['freshness'])} / {_md_cell(ind['source'])} |"
         )
 
     lines.extend(["", "## Evidence Balance (AI & Credit)"])
-    for s in ai.get("supporting_evidence", [])[:3]:
+    for s in ai.get("supporting_evidence", [])[:5]:
         lines.append(f"- (+) {s}")
     for c in ai.get("contradictory_evidence", [])[:3]:
         lines.append(f"- (-) {c}")
 
     lines.extend(["", "## Evidence Balance (Bitcoin Contagion)"])
-    for s in btc.get("supporting_evidence", [])[:3]:
+    for s in btc.get("supporting_evidence", [])[:5]:
         lines.append(f"- (+) {s}")
     for c in btc.get("contradictory_evidence", [])[:3]:
         lines.append(f"- (-) {c}")

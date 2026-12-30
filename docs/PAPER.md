@@ -95,8 +95,8 @@ Track 1: AI & Credit Contagion                  Track 2: Bitcoin Contagion
 ### 4.1 Track Classification Rules
 - **Track 1 (`AI & Credit Contagion`):**
   - `SYSTEMIC CRISIS`: (`red_count >= 3` AND `HY OAS == RED`) OR (`HY OAS >= 7.0%` AND `red_count >= 2`).
-  - `CONFIRMED STRESS`: `red_count >= 2`, OR (`red_count >= 1` AND `amber_count >= 3` AND `HY OAS in {AMBER, RED}`).
-  - `EARLY WARNING`: `red_count == 1` OR `amber_count >= 2`.
+  - `CONFIRMED STRESS`: **contagion-spread gate** (`HY OAS in {AMBER, RED}` OR `Nasdaq-100 & Breadth == RED` OR confirmed manual `AI Infra == RED` override) **AND** (`red_count >= 2` OR (`red_count >= 1` AND `amber_count >= 3`)). Without contagion-spread confirmation, Track 1 caps at `EARLY WARNING`.
+  - `EARLY WARNING`: `red_count >= 1` OR `amber_count >= 2`.
   - `NORMAL`: `red_count == 0` AND `amber_count <= 1`.
 - **Track 2 (`Bitcoin Contagion`):**
   - `SYSTEMIC CRISIS`: `red_count >= 4`, OR (`red_count >= 3` AND `Perps == RED` AND (`Stablecoins == RED` OR `ETF == RED`)).

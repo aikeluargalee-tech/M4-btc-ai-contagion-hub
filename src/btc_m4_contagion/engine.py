@@ -132,12 +132,18 @@ def evaluate_regime(
     overrides_active: List[str] = []
     vetoes: List[str] = []
 
-    ai_supporting: List[str] = []
+    ai_red_ev: List[str] = []
+    ai_amb_ev: List[str] = []
     ai_contradictory: List[str] = []
     ai_missing: List[str] = []
-    btc_supporting: List[str] = []
+    btc_red_ev: List[str] = []
+    btc_amb_ev: List[str] = []
     btc_contradictory: List[str] = []
     btc_missing: List[str] = []
+
+    ai_infra_status = "NA"
+    ai_infra_is_override = False
+    ndx_status = "NA"
 
     ndx = quotes.get("^NDX")
     btc = quotes.get("BTC-USD")
@@ -213,9 +219,9 @@ def evaluate_regime(
             )
         )
         if hy_status == "RED":
-            ai_supporting.append(f"HY credit spreads stressed ({hy_latest:.2f}%, {vel_note}).")
+            ai_red_ev.append(f"HY credit spreads stressed ({hy_latest:.2f}%, {vel_note}).")
         elif hy_status == "AMBER":
-            ai_supporting.append(f"HY credit spreads caution ({hy_latest:.2f}%, {vel_note}).")
+            ai_amb_ev.append(f"HY credit spreads caution ({hy_latest:.2f}%, {vel_note}).")
         elif hy_d14 is not None and hy_d14 <= -0.15:
             ai_contradictory.append(f"US HY OAS easing ({hy_latest:.2f}%, 14d {hy_d14:+.2f}pp) — no credit-market contagion confirmed.")
         else:
@@ -226,6 +232,8 @@ def evaluate_regime(
     ai_avg_dd = yahoo.get("ai_infra_avg_dd_pct")
     ai_avg_20d = yahoo.get("ai_infra_avg_20d_pct")
     if ov_st:
+        ai_infra_status = ov_st
+        ai_infra_is_override = True
         overrides_active.append("ai_infra")
         note = ai_ov.get("note") or "Manual AI infra credit/contract flag"
         indicators.append(
@@ -235,8 +243,10 @@ def evaluate_regime(
                 "Manual override", "Manual", is_proxy=False, is_override=True,
             )
         )
-        if ov_st in ("RED", "AMBER"):
-            ai_supporting.append(f"AI infra override {ov_st}: {note}")
+        if ov_st == "RED":
+            ai_red_ev.append(f"AI infra override RED: {note}")
+        elif ov_st == "AMBER":
+            ai_amb_ev.append(f"AI infra override AMBER: {note}")
         else:
             ai_contradictory.append(f"AI infra manual check GREEN: {note}")
     elif ai_avg_dd is None:
@@ -256,6 +266,7 @@ def evaluate_regime(
             st = "AMBER"
         else:
             st = "GREEN"
+        ai_infra_status = st
         parts = [f"{s} {quotes[s]['drawdown_pct']:+.0f}%" for s in ("NVDA", "CRWV", "ORCL", "NBIS") if s in quotes]
         indicators.append(
             IndicatorResult(
@@ -270,9 +281,9 @@ def evaluate_regime(
         )
         ai_missing.append("Private-credit AI debt defaults, rating actions & contract cancellations require manual/filing review.")
         if st == "RED":
-            ai_supporting.append(f"AI infra equity proxy deeply drawn down (avg {ai_avg_dd:+.1f}%, 20d {r20:+.1f}%).")
+            ai_red_ev.append(f"AI infra equity proxy deeply drawn down (avg {ai_avg_dd:+.1f}%, 20d {r20:+.1f}%).")
         elif st == "AMBER":
-            ai_supporting.append(f"AI infra equity proxy weakening (avg {ai_avg_dd:+.1f}%, 20d {r20:+.1f}%).")
+            ai_amb_ev.append(f"AI infra equity proxy weakening (avg {ai_avg_dd:+.1f}%, 20d {r20:+.1f}%).")
         else:
             ai_contradictory.append(f"AI infra equities resilient (avg {ai_avg_dd:+.1f}% vs 52W).")
 
@@ -293,6 +304,7 @@ def evaluate_regime(
             st = "AMBER"
         else:
             st = "GREEN"
+        ndx_status = st
         b_parts = []
         if qqqe_dd is not None:
             b_parts.append(f"QQQE {qqqe_dd:+.1f}%")
@@ -310,9 +322,9 @@ def evaluate_regime(
             )
         )
         if st == "RED":
-            ai_supporting.append(f"Broad equity breakdown: NDX {ndx_dd_pct:+.1f}% vs 52W, 20d {v20:+.1f}%.")
+            ai_red_ev.append(f"Broad equity breakdown: NDX {ndx_dd_pct:+.1f}% vs 52W, 20d {v20:+.1f}%.")
         elif st == "AMBER":
-            ai_supporting.append(f"Nasdaq-100 in early caution ({ndx_dd_pct:+.1f}% vs 52W, 20d {v20:+.1f}%).")
+            ai_amb_ev.append(f"Nasdaq-100 in early caution ({ndx_dd_pct:+.1f}% vs 52W, 20d {v20:+.1f}%).")
             if not breadth_spreading:
                 ai_contradictory.append(
                     f"Equal-weight breadth still contained (QQQE {qqqe_dd:+.1f}%, RSP {rsp_dd:+.1f}%)."
@@ -358,9 +370,9 @@ def evaluate_regime(
             )
         )
         if fed_status == "RED":
-            ai_supporting.append(f"Fed restrictive/tightening into equity drawdown (DFF {rate:.2f}%, 180d {d180:+.2f}pp).")
+            ai_red_ev.append(f"Fed restrictive/tightening into equity drawdown (DFF {rate:.2f}%, 180d {d180:+.2f}pp).")
         elif fed_status == "AMBER":
-            ai_supporting.append(f"Fed not yet easing into NDX pullback (DFF {rate:.2f}%, 180d {d180:+.2f}pp).")
+            ai_amb_ev.append(f"Fed not yet easing into NDX pullback (DFF {rate:.2f}%, 180d {d180:+.2f}pp).")
         elif d180 <= -0.25:
             ai_contradictory.append(f"Fed already easing (DFF 180d {d180:+.2f}pp), cushioning liquidity.")
 
@@ -412,9 +424,9 @@ def evaluate_regime(
         )
         ai_missing.append(f"CPI/PCE/UNRATE are monthly lagged releases (latest ref: {ref_dt}).")
         if inf_status == "RED":
-            ai_supporting.append(f"Stagflation risk active ({pce_str}, {cpi_str}, {ur_str}).")
+            ai_red_ev.append(f"Stagflation risk active ({pce_str}, {cpi_str}, {ur_str}).")
         elif inf_status == "AMBER":
-            ai_supporting.append(f"Inflation/growth constraint ({pce_str}, {cpi_str}, {ur_str}).")
+            ai_amb_ev.append(f"Inflation/growth constraint ({pce_str}, {cpi_str}, {ur_str}).")
             if not weak_growth:
                 ai_contradictory.append(f"Labor market not cracking yet ({ur_str}, below +0.30pp trigger).")
         else:
@@ -455,9 +467,9 @@ def evaluate_regime(
             )
         )
         if st == "RED":
-            btc_supporting.append(f"High equity lockstep during pullback (BTC–QQQ {corr_qqq:+.2f}).")
+            btc_red_ev.append(f"High equity lockstep during pullback (BTC–QQQ {corr_qqq:+.2f}).")
         elif st == "AMBER":
-            btc_supporting.append(f"Moderate equity coupling (BTC–QQQ {corr_qqq:+.2f}) during NDX pullback.")
+            btc_amb_ev.append(f"Moderate equity coupling (BTC–QQQ {corr_qqq:+.2f}) during NDX pullback.")
         else:
             btc_contradictory.append(f"BTC decoupled from Nasdaq (30d corr {corr_qqq:+.2f}).")
 
@@ -489,8 +501,10 @@ def evaluate_regime(
                 is_proxy=False, is_override=True,
             )
         )
-        if st in ("RED", "AMBER"):
-            btc_supporting.append(f"Spot BTC ETF net outflows: 4w {last_4w:+,.0f}M USD ({consec_out}wk streak).")
+        if st == "RED":
+            btc_red_ev.append(f"Spot BTC ETF net outflows: 4w {last_4w:+,.0f}M USD ({consec_out}wk streak).")
+        elif st == "AMBER":
+            btc_amb_ev.append(f"Spot BTC ETF net outflows: 4w {last_4w:+,.0f}M USD ({consec_out}wk streak).")
         else:
             btc_contradictory.append(f"Spot BTC ETF flows resilient (4w {last_4w:+,.0f}M USD).")
     elif ibit or fbtc:
@@ -516,9 +530,9 @@ def evaluate_regime(
         )
         btc_missing.append("Official spot BTC ETF net flow USD totals not scraped (Farside Cloudflare-gated); using IBIT/FBTC proxy.")
         if st == "RED":
-            btc_supporting.append(f"ETF proxy shows heavy selling pressure (20d {avg_ret_20d:+.1f}%, U/D vol {avg_ud_vol:.2f}x).")
+            btc_red_ev.append(f"ETF proxy shows heavy selling pressure (20d {avg_ret_20d:+.1f}%, U/D vol {avg_ud_vol:.2f}x).")
         elif st == "AMBER":
-            btc_supporting.append(f"ETF proxy softening (20d {avg_ret_20d:+.1f}%, U/D vol {avg_ud_vol:.2f}x).")
+            btc_amb_ev.append(f"ETF proxy softening (20d {avg_ret_20d:+.1f}%, U/D vol {avg_ud_vol:.2f}x).")
         else:
             btc_contradictory.append(f"ETF proxy steady (20d {avg_ret_20d:+.1f}%, U/D vol {avg_ud_vol:.2f}x).")
     else:
@@ -562,9 +576,9 @@ def evaluate_regime(
             )
         )
         if st == "RED":
-            btc_supporting.append(f"Stablecoin supply contracting (${llama['total_usd_b']:.1f}B, 30d {stable_30d:+.2f}%, 90d {stable_90d:+.2f}%{coincide}).")
+            btc_red_ev.append(f"Stablecoin supply contracting (${llama['total_usd_b']:.1f}B, 30d {stable_30d:+.2f}%, 90d {stable_90d:+.2f}%{coincide}).")
         elif st == "AMBER":
-            btc_supporting.append(f"Stablecoin supply edging lower (30d {stable_30d:+.2f}%).")
+            btc_amb_ev.append(f"Stablecoin supply edging lower (30d {stable_30d:+.2f}%).")
         else:
             btc_contradictory.append(f"Stablecoin liquidity expanding/stable (30d {stable_30d:+.2f}%, 90d {stable_90d:+.2f}%).")
 
@@ -616,9 +630,9 @@ def evaluate_regime(
         )
         if st == "RED":
             reason = "falling price + lingering leverage" if falling_with_lev else "negative funding/basis flush"
-            btc_supporting.append(f"Derivatives stress ({reason}: Fund {f_val:+.4f}%/8h, Basis {b_val:+.1f}%/yr).")
+            btc_red_ev.append(f"Derivatives stress ({reason}: Fund {f_val:+.4f}%/8h, Basis {b_val:+.1f}%/yr).")
         elif st == "AMBER":
-            btc_supporting.append(f"Derivatives caution (Fund {f_val:+.4f}%/8h, Basis {b_val:+.1f}%/yr).")
+            btc_amb_ev.append(f"Derivatives caution (Fund {f_val:+.4f}%/8h, Basis {b_val:+.1f}%/yr).")
         else:
             btc_contradictory.append(f"Derivatives leverage calm & healthy (Fund {f_val:+.4f}%/8h, Basis {b_val:+.1f}%/yr).")
 
@@ -634,8 +648,10 @@ def evaluate_regime(
                 "Manual override", "Manual", is_override=True,
             )
         )
-        if ov_st in ("RED", "AMBER"):
-            btc_supporting.append(f"BTC treasury override {ov_st}: {note}")
+        if ov_st == "RED":
+            btc_red_ev.append(f"BTC treasury override RED: {note}")
+        elif ov_st == "AMBER":
+            btc_amb_ev.append(f"BTC treasury override AMBER: {note}")
         else:
             btc_contradictory.append(f"BTC treasury manual check GREEN: {note}")
     elif mstr is None:
@@ -668,9 +684,9 @@ def evaluate_regime(
         )
         btc_missing.append("Corporate debt-maturity & covenant schedules require filing review unless overridden.")
         if st == "RED":
-            btc_supporting.append(f"MSTR severe stress ({mstr['drawdown_pct']:+.1f}% vs 52W, 30d vs BTC {rel_30d:+.1f}%).")
+            btc_red_ev.append(f"MSTR severe stress ({mstr['drawdown_pct']:+.1f}% vs 52W, 30d vs BTC {rel_30d:+.1f}%).")
         elif st == "AMBER":
-            btc_supporting.append(f"MSTR elevated drawdown ({mstr['drawdown_pct']:+.1f}% vs 52W, 30d vs BTC {rel_30d:+.1f}%).")
+            btc_amb_ev.append(f"MSTR elevated drawdown ({mstr['drawdown_pct']:+.1f}% vs 52W, 30d vs BTC {rel_30d:+.1f}%).")
         else:
             btc_contradictory.append(f"MSTR balance-sheet equity proxy stable ({mstr['drawdown_pct']:+.1f}% vs 52W).")
 
@@ -688,8 +704,10 @@ def evaluate_regime(
                 "Manual override", "Manual", is_override=True,
             )
         )
-        if ov_st in ("RED", "AMBER"):
-            btc_supporting.append(f"Miner override {ov_st}: {note}")
+        if ov_st == "RED":
+            btc_red_ev.append(f"Miner override RED: {note}")
+        elif ov_st == "AMBER":
+            btc_amb_ev.append(f"Miner override AMBER: {note}")
         else:
             btc_contradictory.append(f"Miner manual check GREEN: {note}")
     elif hr_dd is None and miner_dd is None:
@@ -721,9 +739,9 @@ def evaluate_regime(
             )
         )
         if st == "RED":
-            btc_supporting.append(f"Miner/hashrate distress ({hr_str}, {mn_str}).")
+            btc_red_ev.append(f"Miner/hashrate distress ({hr_str}, {mn_str}).")
         elif st == "AMBER":
-            btc_supporting.append(f"Miner/hashrate softening ({hr_str}, {mn_str}).")
+            btc_amb_ev.append(f"Miner/hashrate softening ({hr_str}, {mn_str}).")
         else:
             btc_contradictory.append(f"Hashrate & miner equities healthy ({hr_str}, {mn_str}).")
 
@@ -737,11 +755,22 @@ def evaluate_regime(
     ai_grn = sum(1 for i in ai_inds if i.status == "GREEN")
     ai_na = sum(1 for i in ai_inds if i.status == "NA")
 
+    ai_supporting = ai_red_ev + ai_amb_ev
+    btc_supporting = btc_red_ev + btc_amb_ev
+
+    # Track 1 requires a contagion-spread confirmation before escalating to CONFIRMED STRESS
+    # (prevents equity-only proxy DD + restrictive Fed from mimicking a credit crisis while HY is calm).
+    contagion_spreading = (
+        hy_status in ("AMBER", "RED")
+        or ndx_status == "RED"
+        or (ai_infra_is_override and ai_infra_status == "RED")
+    )
+
     if (ai_red >= 3 and hy_status == "RED") or (hy_latest is not None and hy_latest >= 7.0 and ai_red >= 2):
         ai_tier = "SYSTEMIC CRISIS"
-    elif ai_red >= 2 or (ai_red >= 1 and ai_amb >= 3 and hy_status in ("AMBER", "RED")):
+    elif contagion_spreading and (ai_red >= 2 or (ai_red >= 1 and ai_amb >= 3)):
         ai_tier = "CONFIRMED STRESS"
-    elif ai_red == 1 or ai_amb >= 2:
+    elif ai_red >= 1 or ai_amb >= 2:
         ai_tier = "EARLY WARNING"
     else:
         ai_tier = "NORMAL"
